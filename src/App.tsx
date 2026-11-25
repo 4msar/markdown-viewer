@@ -2,7 +2,7 @@ import { EditorContent } from "@tiptap/react";
 import { FileDown } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { flushSync } from "react-dom";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 
 import type { ExportFormat } from "./components/ExportMenu.tsx";
 import { Toolbar, type Layout, type Theme } from "./components/Toolbar.tsx";
@@ -19,6 +19,9 @@ import { SAMPLE_MARKDOWN } from "./lib/sample.ts";
 
 const systemTheme = (): Theme =>
   window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+
+/** Below Tailwind's `md` breakpoint. */
+const MOBILE_MAX_WIDTH = 767;
 
 const PANE = "min-h-0 min-w-0 overflow-auto bg-white dark:bg-zinc-950";
 
@@ -125,6 +128,26 @@ export default function App() {
     if (nextLayout !== layout) setLayout(nextLayout);
     if (nextSplitRaw !== splitRaw) setSplitRaw(nextSplitRaw);
   };
+
+  // Side by side is cramped on phones: show one pane there, and bring side by side
+  // back when the screen widens again if we were the ones who switched it off.
+  const autoSingled = useRef(false);
+  const onScreenSize = useEffectEvent((narrow: boolean) => {
+    if (narrow && layout === "split") {
+      autoSingled.current = true;
+      applyView(splitRaw ? "source" : "editor", splitRaw);
+    } else if (!narrow && autoSingled.current) {
+      autoSingled.current = false;
+      if (layout === (splitRaw ? "source" : "editor")) applyView("split", splitRaw);
+    }
+  });
+  useEffect(() => {
+    const query = window.matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
+    onScreenSize(query.matches);
+    const onChange = (event: MediaQueryListEvent) => onScreenSize(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
 
   const exportAs = (format: ExportFormat) => {
     const name = safeFileName(fileName);
@@ -262,7 +285,7 @@ export default function App() {
             spellCheck={false}
             autoCapitalize="off"
             autoCorrect="off"
-            className={`block h-full w-full resize-none ${layout === "source" ? "mx-auto max-w-4xl" : ""} bg-transparent px-6 py-5 font-mono text-sm leading-relaxed outline-none`}
+            className={`block h-full w-full resize-none ${layout === "source" ? "mx-auto max-w-4xl" : ""} bg-transparent px-4 py-4 font-mono text-base leading-relaxed md:px-6 md:py-5 md:text-sm outline-none`}
           />
         </section>
 
@@ -273,7 +296,7 @@ export default function App() {
           className={`print-pane ${PANE}`}
         >
           <article
-            className={`markdown-body prose prose-zinc dark:prose-invert px-6 py-5 ${
+            className={`markdown-body prose prose-zinc dark:prose-invert px-4 py-4 md:px-6 md:py-5 ${
               layout === "preview" ? "mx-auto max-w-4xl" : "max-w-none"
             }`}
             // Sanitized by DOMPurify in renderMarkdown.

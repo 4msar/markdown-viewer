@@ -87,7 +87,7 @@ export function IconButton({
         onBlur={hide}
         // Keep the editor selection when a toolbar button is pressed.
         onMouseDown={(event) => event.preventDefault()}
-        className={`inline-flex size-8 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-35 ${
+        className={`inline-flex size-8 shrink-0 pointer-coarse:size-9 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-35 ${
           active
             ? "bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900"
             : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 disabled:hover:bg-transparent dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
@@ -100,8 +100,11 @@ export function IconButton({
   );
 }
 
-export function ToolbarDivider() {
+export function ToolbarDivider({ className = "" }: { className?: string }) {
   return (
-    <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-zinc-300 dark:bg-zinc-700" />
+    <span
+      aria-hidden="true"
+      className={`mx-1 h-5 w-px shrink-0 bg-zinc-300 dark:bg-zinc-700 ${className}`}
+    />
   );
 }

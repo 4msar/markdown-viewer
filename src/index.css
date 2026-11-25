@@ -160,6 +160,25 @@ body {
   display: none;
 }
 
+/* Hint that more tools are scrolled out of view (attributes set in Toolbar). */
+.toolbar-scroll[data-fade-start] {
+  mask-image: linear-gradient(to right, transparent, #000 28px);
+}
+
+.toolbar-scroll[data-fade-end] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+
+.toolbar-scroll[data-fade-start][data-fade-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 28px,
+    #000 calc(100% - 28px),
+    transparent
+  );
+}
+
 @media print {
   html,
   body,

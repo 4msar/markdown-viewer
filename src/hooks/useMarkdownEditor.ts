@@ -21,7 +21,7 @@ export function useMarkdownEditor(initialMarkdown: string, onChange: (markdown: 
     contentType: "markdown",
     editorProps: {
       attributes: {
-        class: "tiptap prose prose-zinc dark:prose-invert max-w-none px-6 py-5",
+        class: "tiptap prose prose-zinc dark:prose-invert max-w-none px-4 py-4 md:px-6 md:py-5",
         "aria-label": "Markdown editor",
       },
     },

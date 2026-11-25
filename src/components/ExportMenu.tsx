@@ -1,5 +1,6 @@
 import { Download, FileCode, FileText, FileType, Printer } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useDismiss } from "../hooks/useDismiss.ts";
 import { IconButton } from "./IconButton.tsx";
 
 export type ExportFormat = "md" | "html" | "txt" | "pdf";
@@ -15,21 +16,7 @@ export function ExportMenu({ onExport }: { onExport: (format: ExportFormat) => v
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open]);
+  useDismiss(open, () => setOpen(false), rootRef);
 
   return (
     <div ref={rootRef} className="relative">

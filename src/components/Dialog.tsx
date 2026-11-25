@@ -175,7 +175,7 @@ function DialogView({
                 onChange={(event) =>
                   setValues((current) => ({ ...current, [field.name]: event.target.value }))
                 }
-                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-blue-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                className="rounded-md border border-zinc-300 bg-white px-2.5 py-1.5 text-base text-zinc-900 md:text-sm placeholder:text-zinc-400 focus:outline-2 focus:outline-blue-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               />
             </div>
           ))}

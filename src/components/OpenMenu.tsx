@@ -1,5 +1,6 @@
 import { FileUp, FolderOpen, Globe, LoaderCircle } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useDismiss } from "../hooks/useDismiss.ts";
 import { IconButton } from "./IconButton.tsx";
 
 type OpenMenuProps = {
@@ -15,21 +16,9 @@ export function OpenMenu({ onOpenDevice, onOpenUrl }: OpenMenuProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  useDismiss(open, () => setOpen(false), rootRef);
   useEffect(() => {
-    if (!open) return;
-    inputRef.current?.focus();
-    const onPointerDown = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    if (open) inputRef.current?.focus();
   }, [open]);
 
   const submit = async (event: React.FormEvent) => {
@@ -89,7 +78,7 @@ export function OpenMenu({ onOpenDevice, onOpenUrl }: OpenMenuProps) {
                 placeholder="https://…/README.md"
                 value={url}
                 onChange={(event) => setUrl(event.target.value)}
-                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-blue-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
+                className="min-w-0 flex-1 rounded-md border border-zinc-300 bg-white px-2 py-1 text-base text-zinc-900 md:text-sm placeholder:text-zinc-400 focus:outline-2 focus:outline-blue-500 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100"
               />
               <button
                 type="submit"

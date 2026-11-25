@@ -1,4 +1,5 @@
 import { type Editor, useEditorState } from "@tiptap/react";
+import { useEffect, useRef } from "react";
 import {
   BetweenHorizontalEnd,
   BetweenVerticalEnd,
@@ -37,6 +38,7 @@ import { ExportMenu, type ExportFormat } from "./ExportMenu.tsx";
 import { type PromptValues, useDialog } from "../hooks/useDialog.ts";
 import { IconButton, ToolbarDivider } from "./IconButton.tsx";
 import { OpenMenu } from "./OpenMenu.tsx";
+import { MoreMenu } from "./MoreMenu.tsx";
 import { ThemeToggle } from "./ThemeToggle.tsx";
 
 export type Layout = "split" | "editor" | "source" | "preview";
@@ -127,6 +129,26 @@ export function Toolbar({
   onClear,
 }: ToolbarProps) {
   const { prompt } = useDialog();
+  const formattingRef = useRef<HTMLDivElement>(null);
+
+  // Fade the edges of the formatting row while more tools are scrolled out of view.
+  useEffect(() => {
+    const el = formattingRef.current;
+    if (!el) return;
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth;
+      el.toggleAttribute("data-fade-start", el.scrollLeft > 1);
+      el.toggleAttribute("data-fade-end", el.scrollLeft < max - 1);
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
+  }, []);
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -156,12 +178,13 @@ export function Toolbar({
   const run = () => editor.chain().focus();
 
   return (
-    <header className="no-print relative z-20 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
+    <header className="no-print relative z-20 flex flex-wrap items-center gap-x-1 gap-y-1 md:gap-x-2 border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
       <div className="order-1 flex shrink-0 items-center gap-0.5">
         <OpenMenu onOpenDevice={onImport} onOpenUrl={onOpenUrl} />
-        <ToolbarDivider />
+        <ToolbarDivider className="hidden md:block" />
       </div>
       <div
+        ref={formattingRef}
         role="toolbar"
         aria-label="Formatting"
         className="toolbar-scroll order-2 flex min-w-0 basis-full items-center gap-0.5 overflow-x-auto p-0.5 md:order-1 md:flex-1 md:basis-0"
@@ -343,7 +366,7 @@ export function Toolbar({
         )}
       </div>
 
-      <div className="order-1 ml-auto flex shrink-0 items-center gap-0.5 md:order-2">
+      <div className="order-1 ml-auto flex shrink-0 items-center md:gap-0.5 md:order-2">
         <div
           role="group"
           aria-label="Layout"
@@ -378,27 +401,53 @@ export function Toolbar({
             onClick={() => onLayoutChange("preview")}
           />
         </div>
-        <IconButton
-          icon={RemoveFormatting}
-          label="Raw markdown in left pane (side by side)"
-          toggle
-          active={layout === "split" && splitRaw}
-          disabled={layout !== "split"}
-          onClick={onToggleSplitRaw}
-        />
-        <IconButton
-          icon={scrollLock ? Lock : LockOpen}
-          label="Scroll both panes together (side by side)"
-          toggle
-          active={layout === "split" && scrollLock}
-          disabled={layout !== "split"}
-          onClick={onToggleScrollLock}
-        />
-        <ToolbarDivider />
+        {/* Small screens: these live in the More menu. */}
+        <span className="hidden md:contents">
+          <IconButton
+            icon={RemoveFormatting}
+            label="Raw markdown in left pane (side by side)"
+            toggle
+            active={layout === "split" && splitRaw}
+            disabled={layout !== "split"}
+            onClick={onToggleSplitRaw}
+          />
+          <IconButton
+            icon={scrollLock ? Lock : LockOpen}
+            label="Scroll both panes together (side by side)"
+            toggle
+            active={layout === "split" && scrollLock}
+            disabled={layout !== "split"}
+            onClick={onToggleScrollLock}
+          />
+          <ToolbarDivider />
+        </span>
         <ExportMenu onExport={onExport} />
-        <IconButton icon={Trash2} label="Clear document" onClick={onClear} />
-        <ToolbarDivider />
+        <span className="hidden md:contents">
+          <IconButton icon={Trash2} label="Clear document" onClick={onClear} />
+          <ToolbarDivider />
+        </span>
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+        <span className="md:hidden">
+          <MoreMenu
+            items={[
+              {
+                label: "Raw markdown in editor pane",
+                icon: RemoveFormatting,
+                checked: layout === "split" && splitRaw,
+                disabled: layout !== "split",
+                onSelect: onToggleSplitRaw,
+              },
+              {
+                label: "Scroll panes together",
+                icon: scrollLock ? Lock : LockOpen,
+                checked: layout === "split" && scrollLock,
+                disabled: layout !== "split",
+                onSelect: onToggleScrollLock,
+              },
+              { label: "Clear document", icon: Trash2, danger: true, onSelect: onClear },
+            ]}
+          />
+        </span>
       </div>
     </header>
   );
