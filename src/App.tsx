@@ -8,7 +8,7 @@ import { useMarkdownEditor } from "./hooks/useMarkdownEditor.ts";
 import { usePersistentState } from "./hooks/usePersistentState.ts";
 import { useScrollSync } from "./hooks/useScrollSync.ts";
 import { buildHtmlDocument, downloadFile, safeFileName } from "./lib/exportFile.ts";
-import { FILE_ACCEPT, importFile } from "./lib/importFile.ts";
+import { FILE_ACCEPT, type ImportResult, importFile, importFromUrl } from "./lib/importFile.ts";
 import { renderMarkdown } from "./lib/renderMarkdown.ts";
 import { SAMPLE_MARKDOWN } from "./lib/sample.ts";
 
@@ -45,22 +45,27 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const openFile = async (file: File) => {
-    const result = await importFile(file);
+  /** Replaces the document with an import result. Returns whether it was applied. */
+  const loadDocument = (result: ImportResult, source: string): boolean => {
     if (!result.ok) {
       setNotice(result.error);
-      return;
+      return false;
     }
     if (
       markdown.trim() !== "" &&
-      !window.confirm(`Replace the current document with "${file.name}"?`)
+      !window.confirm(`Replace the current document with "${source}"?`)
     ) {
-      return;
+      return false;
     }
     editor.commands.setContent(result.text, { contentType: "markdown" });
     setMarkdown(editor.getMarkdown());
     setFileName(result.name);
+    return true;
   };
+
+  const openFile = async (file: File) => loadDocument(await importFile(file), file.name);
+
+  const openUrl = async (url: string) => loadDocument(await importFromUrl(url), url);
 
   const dragging = useFileDrop((file) => void openFile(file));
 
@@ -128,6 +133,7 @@ export default function App() {
         theme={theme}
         onToggleTheme={() => setTheme(theme === "dark" ? "light" : "dark")}
         onImport={() => fileInputRef.current?.click()}
+        onOpenUrl={openUrl}
         onExport={exportAs}
         onClear={clearDocument}
       />
@@ -194,8 +200,8 @@ export default function App() {
           className={`print-pane ${PANE}`}
         >
           <article
-            className={`markdown-body prose prose-zinc dark:prose-invert max-w-none px-6 py-5 ${
-              layout === "preview" ? "mx-auto max-w-4xl" : ""
+            className={`markdown-body prose prose-zinc dark:prose-invert px-6 py-5 ${
+              layout === "preview" ? "mx-auto max-w-4xl" : "max-w-none"
             }`}
             // Sanitized by DOMPurify in renderMarkdown.
             dangerouslySetInnerHTML={{ __html: previewHtml }}

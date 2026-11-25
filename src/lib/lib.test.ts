@@ -2,7 +2,15 @@ import { Editor } from "@tiptap/react";
 import { describe, expect, it } from "vite-plus/test";
 import { buildHtmlDocument, safeFileName } from "./exportFile.ts";
 import { extensions } from "./extensions.ts";
-import { MAX_FILE_BYTES, importFile, stripExtension, validateFile } from "./importFile.ts";
+import {
+  MAX_FILE_BYTES,
+  importFile,
+  importFromUrl,
+  nameFromUrl,
+  stripExtension,
+  toRawUrl,
+  validateFile,
+} from "./importFile.ts";
 import { renderMarkdown } from "./renderMarkdown.ts";
 
 describe("renderMarkdown", () => {
@@ -107,5 +115,45 @@ describe("editor markdown round-trip", () => {
     expect(output).toMatch(/\|\s*1\s*\|\s*2\s*\|/);
     expect(output).toContain("```ts\nconst a = 1;\n```");
     expect(output).toContain("> quote");
+  });
+});
+
+describe("importFromUrl", () => {
+  const reply = (body: string, init: ResponseInit = {}) =>
+    (async () => new Response(body, init)) as unknown as typeof fetch;
+
+  it("rewrites GitHub, Gist and GitLab page links to raw links", () => {
+    expect(toRawUrl("https://github.com/a/b/blob/main/docs/README.md")).toBe(
+      "https://raw.githubusercontent.com/a/b/main/docs/README.md",
+    );
+    expect(toRawUrl("https://gist.github.com/a/123")).toBe(
+      "https://gist.githubusercontent.com/a/123/raw",
+    );
+    expect(toRawUrl("https://gitlab.com/a/b/-/blob/main/x.md")).toBe(
+      "https://gitlab.com/a/b/-/raw/main/x.md",
+    );
+    expect(toRawUrl("https://example.com/x.md")).toBe("https://example.com/x.md");
+  });
+
+  it("names the document after the file in the URL", () => {
+    expect(nameFromUrl("https://example.com/docs/My%20Notes.md")).toBe("My Notes");
+    expect(nameFromUrl("https://gist.githubusercontent.com/a/123/raw")).toBe("document");
+  });
+
+  it("loads text and normalises line endings", async () => {
+    const result = await importFromUrl("https://example.com/a.md", reply("# Hi\r\nthere"));
+    expect(result).toEqual({ ok: true, name: "a", text: "# Hi\nthere" });
+  });
+
+  it("rejects bad links, HTML pages and HTTP errors", async () => {
+    expect((await importFromUrl("not a url")).ok).toBe(false);
+    expect((await importFromUrl("ftp://x/a.md")).ok).toBe(false);
+    const html = await importFromUrl(
+      "https://example.com/a",
+      reply("<html>", { headers: { "content-type": "text/html" } }),
+    );
+    expect(html.ok).toBe(false);
+    const missing = await importFromUrl("https://example.com/a.md", reply("", { status: 404 }));
+    expect(missing.ok).toBe(false);
   });
 });

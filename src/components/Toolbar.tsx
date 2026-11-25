@@ -7,7 +7,6 @@ import {
   CodeXml,
   Columns2,
   Eye,
-  FileUp,
   Grid2x2X,
   Heading1,
   Heading2,
@@ -37,6 +36,7 @@ import {
 } from "lucide-react";
 import { ExportMenu, type ExportFormat } from "./ExportMenu.tsx";
 import { IconButton, ToolbarDivider } from "./IconButton.tsx";
+import { OpenMenu } from "./OpenMenu.tsx";
 
 export type Layout = "split" | "editor" | "source" | "preview";
 export type Theme = "light" | "dark";
@@ -54,6 +54,7 @@ type ToolbarProps = {
   theme: Theme;
   onToggleTheme: () => void;
   onImport: () => void;
+  onOpenUrl: (url: string) => Promise<boolean>;
   onExport: (format: ExportFormat) => void;
   onClear: () => void;
 };
@@ -78,6 +79,7 @@ export function Toolbar({
   theme,
   onToggleTheme,
   onImport,
+  onOpenUrl,
   onExport,
   onClear,
 }: ToolbarProps) {
@@ -110,6 +112,10 @@ export function Toolbar({
 
   return (
     <header className="no-print relative z-20 flex flex-wrap items-center gap-x-2 gap-y-1 border-b border-zinc-200 bg-zinc-50 px-2 py-1.5 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="order-1 flex shrink-0 items-center gap-0.5">
+        <OpenMenu onOpenDevice={onImport} onOpenUrl={onOpenUrl} />
+        <ToolbarDivider />
+      </div>
       <div
         role="toolbar"
         aria-label="Formatting"
@@ -336,7 +342,6 @@ export function Toolbar({
           onClick={onToggleScrollLock}
         />
         <ToolbarDivider />
-        <IconButton icon={FileUp} label="Import .md or .txt file" onClick={onImport} />
         <ExportMenu onExport={onExport} />
         <IconButton icon={Trash2} label="Clear document" onClick={onClear} />
         <ToolbarDivider />
