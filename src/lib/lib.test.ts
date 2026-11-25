@@ -2,6 +2,7 @@ import { Editor } from "@tiptap/react";
 import { describe, expect, it } from "vite-plus/test";
 import { buildHtmlDocument, safeFileName } from "./exportFile.ts";
 import { extensions } from "./extensions.ts";
+import { readLaunchParams, withoutLaunchParams } from "./launchParams.ts";
 import {
   MAX_FILE_BYTES,
   importFile,
@@ -116,6 +117,14 @@ describe("editor markdown round-trip", () => {
     expect(output).toContain("```ts\nconst a = 1;\n```");
     expect(output).toContain("> quote");
   });
+
+  it("keeps images with alt text, inline and on their own line", () => {
+    const output = roundTrip(
+      "![Logo](https://example.com/logo.png)\n\nText with ![icon](https://example.com/i.svg) inside.",
+    );
+    expect(output).toContain("![Logo](https://example.com/logo.png)");
+    expect(output).toContain("Text with ![icon](https://example.com/i.svg) inside.");
+  });
 });
 
 describe("importFromUrl", () => {
@@ -155,5 +164,31 @@ describe("importFromUrl", () => {
     expect(html.ok).toBe(false);
     const missing = await importFromUrl("https://example.com/a.md", reply("", { status: 404 }));
     expect(missing.ok).toBe(false);
+  });
+});
+
+describe("launch params", () => {
+  it("reads ?open and ?text, preferring open", () => {
+    expect(readLaunchParams("?open=https%3A%2F%2Fexample.com%2Fa.md")).toEqual({
+      kind: "url",
+      url: "https://example.com/a.md",
+    });
+    expect(readLaunchParams("?text=%23%20Hi%0D%0Athere")).toEqual({
+      kind: "text",
+      text: "# Hi\nthere",
+    });
+    expect(readLaunchParams("?text=x&open=https://example.com/a.md")?.kind).toBe("url");
+  });
+
+  it("ignores missing or empty params", () => {
+    expect(readLaunchParams("")).toBeNull();
+    expect(readLaunchParams("?open=&text=%20")).toBeNull();
+  });
+
+  it("strips only the launch params from the URL", () => {
+    expect(withoutLaunchParams("https://md.test/?open=x&text=y&theme=dark#top")).toBe(
+      "https://md.test/?theme=dark#top",
+    );
+    expect(withoutLaunchParams("https://md.test/?text=y")).toBe("https://md.test/");
   });
 });

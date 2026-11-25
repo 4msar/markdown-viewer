@@ -1,12 +1,14 @@
 import type { LucideIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type MouseEvent, type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
 type IconButtonProps = {
-  icon: LucideIcon;
+  icon?: LucideIcon;
+  /** Replaces the icon, e.g. for an animated one. */
+  children?: ReactNode;
   /** Accessible name and tooltip; the button itself shows only the icon. */
   label: string;
-  onClick: () => void;
+  onClick: (event: MouseEvent<HTMLButtonElement>) => void;
   active?: boolean;
   disabled?: boolean;
   /** Set for toggles so assistive tech announces the pressed state. */
@@ -54,6 +56,7 @@ export function IconButton({
   active,
   disabled,
   toggle,
+  children,
 }: IconButtonProps) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
 
@@ -74,9 +77,9 @@ export function IconButton({
         aria-label={label}
         aria-pressed={toggle ? Boolean(active) : undefined}
         disabled={disabled}
-        onClick={() => {
+        onClick={(event) => {
           hide();
-          onClick();
+          onClick(event);
         }}
         onFocus={(event) => {
           if (event.currentTarget.matches(":focus-visible")) show(event.currentTarget);
@@ -90,7 +93,7 @@ export function IconButton({
             : "text-zinc-600 hover:bg-zinc-200/70 hover:text-zinc-900 disabled:hover:bg-transparent dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
         }`}
       >
-        <Icon size={17} strokeWidth={2} aria-hidden="true" />
+        {children ?? (Icon && <Icon size={17} strokeWidth={2} aria-hidden="true" />)}
       </button>
       {anchor && <Tooltip anchor={anchor} text={label} />}
     </span>

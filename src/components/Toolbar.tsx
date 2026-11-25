@@ -11,6 +11,7 @@ import {
   Heading1,
   Heading2,
   Heading3,
+  ImagePlus,
   Italic,
   Link,
   List,
@@ -19,14 +20,12 @@ import {
   Lock,
   LockOpen,
   Minus,
-  Moon,
   PencilLine,
   Pilcrow,
   Redo2,
   RemoveFormatting,
   SquareCode,
   Strikethrough,
-  Sun,
   Table,
   TableColumnsSplit,
   TableRowsSplit,
@@ -35,8 +34,10 @@ import {
   Undo2,
 } from "lucide-react";
 import { ExportMenu, type ExportFormat } from "./ExportMenu.tsx";
+import { type PromptValues, useDialog } from "../hooks/useDialog.ts";
 import { IconButton, ToolbarDivider } from "./IconButton.tsx";
 import { OpenMenu } from "./OpenMenu.tsx";
+import { ThemeToggle } from "./ThemeToggle.tsx";
 
 export type Layout = "split" | "editor" | "source" | "preview";
 export type Theme = "light" | "dark";
@@ -52,20 +53,62 @@ type ToolbarProps = {
   scrollLock: boolean;
   onToggleScrollLock: () => void;
   theme: Theme;
-  onToggleTheme: () => void;
+  onToggleTheme: (origin: { x: number; y: number }) => void;
   onImport: () => void;
   onOpenUrl: (url: string) => Promise<boolean>;
   onExport: (format: ExportFormat) => void;
   onClear: () => void;
 };
 
-function editLink(editor: Editor) {
+type Prompt = ReturnType<typeof useDialog>["prompt"];
+
+async function editLink(editor: Editor, prompt: Prompt) {
   const current = (editor.getAttributes("link").href as string | undefined) ?? "";
-  const url = window.prompt("Link URL (leave empty to remove)", current);
-  if (url === null) return;
+  const values = await prompt({
+    title: current ? "Edit link" : "Add link",
+    message: "Leave the URL empty to remove the link.",
+    confirmLabel: "Save",
+    fields: [
+      { name: "href", label: "URL", type: "url", defaultValue: current, placeholder: "https://" },
+    ],
+  });
+  if (!values) return;
+  const url = values.href.trim();
   const chain = editor.chain().focus().extendMarkRange("link");
-  if (url.trim() === "") chain.unsetLink().run();
-  else chain.setLink({ href: url.trim() }).run();
+  if (url === "") chain.unsetLink().run();
+  else chain.setLink({ href: url }).run();
+}
+
+async function editImage(editor: Editor, prompt: Prompt) {
+  const current: Record<string, unknown> = editor.isActive("image")
+    ? editor.getAttributes("image")
+    : {};
+  const currentSrc = typeof current.src === "string" ? current.src : "";
+  const values: PromptValues | null = await prompt({
+    title: currentSrc ? "Edit image" : "Insert image",
+    confirmLabel: currentSrc ? "Save" : "Insert",
+    fields: [
+      {
+        name: "src",
+        label: "Image URL",
+        type: "url",
+        defaultValue: currentSrc,
+        placeholder: "https://…/picture.png",
+      },
+      {
+        name: "alt",
+        label: "Alt text (describes the image)",
+        defaultValue: typeof current.alt === "string" ? current.alt : "",
+      },
+    ],
+  });
+  const src = values?.src.trim();
+  if (!values || !src) return;
+  editor
+    .chain()
+    .focus()
+    .setImage({ src, alt: values.alt.trim() || undefined })
+    .run();
 }
 
 export function Toolbar({
@@ -83,6 +126,7 @@ export function Toolbar({
   onExport,
   onClear,
 }: ToolbarProps) {
+  const { prompt } = useDialog();
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -99,6 +143,7 @@ export function Toolbar({
       strike: e.isActive("strike"),
       code: e.isActive("code"),
       link: e.isActive("link"),
+      image: e.isActive("image"),
       bulletList: e.isActive("bulletList"),
       orderedList: e.isActive("orderedList"),
       taskList: e.isActive("taskList"),
@@ -225,7 +270,15 @@ export function Toolbar({
           toggle
           active={state.link}
           disabled={off}
-          onClick={() => editLink(editor)}
+          onClick={() => void editLink(editor, prompt)}
+        />
+        <IconButton
+          icon={ImagePlus}
+          label="Image"
+          toggle
+          active={state.image}
+          disabled={off}
+          onClick={() => void editImage(editor, prompt)}
         />
         <ToolbarDivider />
         <IconButton
@@ -345,11 +398,7 @@ export function Toolbar({
         <ExportMenu onExport={onExport} />
         <IconButton icon={Trash2} label="Clear document" onClick={onClear} />
         <ToolbarDivider />
-        <IconButton
-          icon={theme === "dark" ? Sun : Moon}
-          label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
-          onClick={onToggleTheme}
-        />
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
       </div>
     </header>
   );

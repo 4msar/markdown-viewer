@@ -202,3 +202,10 @@ body {
 .tiptap li > p {
   margin: 0;
 }
+
+/* Theme switch: the new theme is revealed by a clip-path circle (see toggleTheme). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
