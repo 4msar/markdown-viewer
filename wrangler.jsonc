@@ -3,6 +3,8 @@
   // Static-assets Worker: serves the Vite build output, no server code.
   "name": "markdown-viewer",
   "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
   "assets": {
     "directory": "./dist",
     // Single-page app: unknown paths fall back to index.html.
